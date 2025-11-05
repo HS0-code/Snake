@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Snake Game</title>
+    <style>
+      body {
+        background: lightgreen;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        font-family: Arial, sans-serif;
+      }
+
+      #info {
+        text-align: center;
+        margin-bottom: 15px;
+      }
+
+      #score {
+        font-size: 20px;
+        font-weight: bold;
+      }
+
+      #reset {
+        margin-top: 10px;
+        padding: 8px 16px;
+        font-size: 16px;
+        border: none;
+        border-radius: 8px;
+        background-color: #2e8b57;
+        color: white;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+
+      #reset:hover {
+        background-color: #3cb371;
+      }
+
+      #board {
+        width: 400px;
+        height: 400px;
+        position: relative;
+        border-radius: 15px;
+        overflow: hidden;
+        background-color: #9fdb4f;
+        background-image: linear-gradient(
+            to right,
+            #a6e05a 1px,
+            transparent 1px
+          ),
+          linear-gradient(to bottom, #a6e05a 1px, transparent 1px);
+        background-size: 20px 20px;
+      }
+
+      .snake {
+        width: 20px;
+        height: 20px;
+        background: blue;
+        position: absolute;
+        border-radius: 50%;
+      }
+
+      .head {
+        background: royalblue;
+        border-radius: 40%;
+      }
+
+      .eye {
+        width: 5px;
+        height: 5px;
+        background: white;
+        border-radius: 50%;
+        position: absolute;
+      }
+
+      .food {
+        width: 20px;
+        height: 20px;
+        background: red;
+        position: absolute;
+        border-radius: 50%;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="info">
+      <div id="score">Score: 0</div>
+      <button id="reset">Start</button>
+    </div>
+
+    <div id="board"></div>
+
+    <script>
+      const board = document.getElementById("board");
+      const scoreText = document.getElementById("score");
+      const resetBtn = document.getElementById("reset");
+      const tile = 20;
+
+      let snake, food, dir, score, gameRunning, interval;
+      let hasStarted = false;
+
+      function startGame() {
+        snake = [{ x: 5, y: 5 }];
+        food = { x: 10, y: 10 };
+        dir = "";
+        score = 0;
+        gameRunning = false;
+        hasStarted = false;
+        scoreText.textContent = "Score: " + score;
+        resetBtn.textContent = "Start";
+        clearInterval(interval);
+        draw();
+      }
+
+      function draw() {
+        board.innerHTML = "";
+
+        const foodPiece = document.createElement("div");
+        foodPiece.className = "food";
+        foodPiece.style.left = food.x * tile + "px";
+        foodPiece.style.top = food.y * tile + "px";
+        board.appendChild(foodPiece);
+
+        snake.forEach((s, index) => {
+          const part = document.createElement("div");
+          part.className = "snake";
+          part.style.left = s.x * tile + "px";
+          part.style.top = s.y * tile + "px";
+          if (index === 0) {
+            part.classList.add("head");
+
+            const leftEye = document.createElement("div");
+            leftEye.className = "eye";
+            const rightEye = document.createElement("div");
+            rightEye.className = "eye";
+
+            if (dir === "up") {
+              leftEye.style.left = "4px";
+              leftEye.style.top = "2px";
+              rightEye.style.left = "12px";
+              rightEye.style.top = "2px";
+            } else if (dir === "down") {
+              leftEye.style.left = "4px";
+              leftEye.style.top = "12px";
+              rightEye.style.left = "12px";
+              rightEye.style.top = "12px";
+            } else if (dir === "left") {
+              leftEye.style.left = "2px";
+              leftEye.style.top = "4px";
+              rightEye.style.left = "2px";
+              rightEye.style.top = "12px";
+            } else {
+              leftEye.style.left = "12px";
+              leftEye.style.top = "4px";
+              rightEye.style.left = "12px";
+              rightEye.style.top = "12px";
+            }
+
+            part.appendChild(leftEye);
+            part.appendChild(rightEye);
+          }
+          board.appendChild(part);
+        });
+      }
+
+      function move() {
+        let headX = snake[0].x;
+        let headY = snake[0].y;
+
+        if (dir === "up") headY--;
+        if (dir === "down") headY++;
+        if (dir === "left") headX--;
+        if (dir === "right") headX++;
+
+        if (headX < 0 || headX > 19 || headY < 0 || headY > 19) {
+          alert("You hit a wall! Game Over. Final Score: " + score);
+          startGame();
+          return;
+        }
+
+        for (let s of snake) {
+          if (s.x === headX && s.y === headY) {
+            alert("Game Over! Final Score: " + score);
+            startGame();
+            return;
+          }
+        }
+
+        snake.unshift({ x: headX, y: headY });
+
+        if (headX === food.x && headY === food.y) {
+          score++;
+          scoreText.textContent = "Score: " + score;
+          food.x = Math.floor(Math.random() * 20);
+          food.y = Math.floor(Math.random() * 20);
+        } else {
+          snake.pop();
+        }
+
+        draw();
+      }
+
+      document.onkeydown = (key) => {
+        if (
+          ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key.key)
+        ) {
+          if (key.key === "ArrowUp" && dir !== "down") dir = "up";
+          if (key.key === "ArrowDown" && dir !== "up") dir = "down";
+          if (key.key === "ArrowLeft" && dir !== "right") dir = "left";
+          if (key.key === "ArrowRight" && dir !== "left") dir = "right";
+        }
+      };
+
+      resetBtn.onclick = () => {
+        if (!hasStarted) {
+          dir = "right";
+          interval = setInterval(move, 150);
+          gameRunning = true;
+          hasStarted = true;
+          resetBtn.textContent = "Reset";
+        } else {
+          startGame();
+        }
+      };
+
+      startGame();
+    </script>
+  </body>
+</html>
